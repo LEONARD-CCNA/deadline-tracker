@@ -1,12 +1,13 @@
 name: release
-# Pushing a tag like v1.0 builds the release APK and attaches it to a GitHub release.
+# Publishing a release on GitHub (with a tag like v1.0) builds the release APK, after the tests pass,
+# and attaches it to that release.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 permissions:
   contents: write
 jobs:
-  release:
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -16,11 +17,10 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew testDebugUnitTest assembleRelease
-      - name: Publish the release
+      - name: Attach the APK to the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "deadlines-${GITHUB_REF_NAME}.apk"
-          gh release create "$GITHUB_REF_NAME" "deadlines-${GITHUB_REF_NAME}.apk" \
-            --title "Deadlines ${GITHUB_REF_NAME}" \
-            --notes "Install the APK on an Android 8 phone or newer. Android will ask you to allow installs from your browser or file manager the first time. Signed with a development key, so it can't be updated from the Play Store."
+          cp app/build/outputs/apk/release/app-release.apk "deadlines-${TAG}.apk"
+          gh release upload "$TAG" "deadlines-${TAG}.apk" --clobber

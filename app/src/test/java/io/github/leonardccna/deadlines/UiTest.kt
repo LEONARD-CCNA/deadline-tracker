@@ -1,6 +1,7 @@
 package io.github.leonardccna.deadlines
 
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
@@ -9,10 +10,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import io.github.leonardccna.deadlines.data.AppDatabase
 import io.github.leonardccna.deadlines.ui.DeadlinesTheme
 import kotlinx.coroutines.runBlocking
@@ -21,9 +24,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** The whole app, driven like a student would, on an in-memory database at a fixed time. */
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
 class UiTest {
     @get:Rule
     val compose = createComposeRule()
@@ -62,8 +67,19 @@ class UiTest {
         compose.onNodeWithTag("list").performScrollToNode(hasText(text))
     }
 
+    /** Brings a row of the list into view and taps the node with this tag. */
+    private fun tapInList(tag: String) {
+        compose.onNodeWithTag("list").performScrollToNode(hasTestTag(tag))
+        compose.onNodeWithTag(tag).performClick()
+    }
+
+    private fun save() {
+        compose.onNodeWithTag("save").performScrollTo().performClick()
+    }
+
     @Test
     fun theHomeScreenShowsWhatIsDueFirstAndWarnsOfABusyStretch() {
+        scrollTo("Overdue (1)")
         compose.onNodeWithText("Overdue (1)").assertExists()
         compose.onNodeWithText("Busy stretch: 3 deadlines from Mon 21 Dec to Wed 23 Dec. Start early.").assertExists()
         scrollTo("Final exam")
@@ -72,7 +88,7 @@ class UiTest {
 
     @Test
     fun tickingADeadlineMovesItToDone() {
-        compose.onNodeWithTag("done-2").performClick()
+        tapInList("done-2")
         scrollTo("Done (2)")
         waitFor("Done (2)")
     }
@@ -80,24 +96,23 @@ class UiTest {
     @Test
     fun aNewDeadlineNeedsANameAndADay() {
         compose.onNodeWithTag("add").performClick()
-        compose.onNodeWithTag("save").performClick()
+        save()
         waitFor("Give it a name, like \"CAT 2\" or \"Lab report\".")
         compose.onNodeWithText("Pick the day it's due.").assertExists()
     }
 
     @Test
     fun editingADeadlineSavesTheChange() {
-        compose.onNodeWithTag("deadline-3").performClick()
+        tapInList("deadline-3")
         compose.onNodeWithText("Edit deadline").assertExists()
         compose.onNodeWithTag("title").performTextReplacement("CAT 2 (room 4)")
-        compose.onNodeWithTag("save").performClick()
+        save()
         waitFor("CAT 2 (room 4)")
     }
 
     @Test
     fun deletingOffersUndo() {
-        scrollTo("Group presentation")
-        compose.onNodeWithTag("deadline-6").performClick()
+        tapInList("deadline-6")
         compose.onNodeWithTag("delete").performClick()
         waitFor("Deleted \"Group presentation\"")
         compose.onNodeWithText("Undo").performClick()

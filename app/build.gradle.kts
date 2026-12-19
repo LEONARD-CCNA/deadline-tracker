@@ -46,7 +46,7 @@ android {
             all {
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 it.testLogging {
-                    events("failed")
+                    events("passed", "failed")
                     exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
                     showStandardStreams = false
                 }

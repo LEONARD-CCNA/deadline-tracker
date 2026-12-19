@@ -35,7 +35,9 @@ import io.github.leonardccna.deadlines.ui.EditScreen
 import io.github.leonardccna.deadlines.ui.EditViewModel
 import io.github.leonardccna.deadlines.ui.HomeScreen
 import io.github.leonardccna.deadlines.ui.HomeViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,8 +78,11 @@ fun DeadlinesNav(container: AppContainer) {
                 if (deleted == 0L) return@LaunchedEffect
                 entry.savedStateHandle[DELETED] = 0L
                 val removed = vm.delete(deleted) ?: return@LaunchedEffect
-                val result = snackbar.showSnackbar("Deleted \"${removed.title}\"", actionLabel = "Undo", duration = SnackbarDuration.Long)
-                if (result == SnackbarResult.ActionPerformed) vm.restore(removed)
+                // Room may resume this on its own thread; the snackbar belongs on the main one.
+                withContext(Dispatchers.Main) {
+                    val result = snackbar.showSnackbar("Deleted \"${removed.title}\"", actionLabel = "Undo", duration = SnackbarDuration.Long)
+                    if (result == SnackbarResult.ActionPerformed) vm.restore(removed)
+                }
             }
 
             HomeScreen(
@@ -104,7 +109,13 @@ fun DeadlinesNav(container: AppContainer) {
                 form = form,
                 units = units,
                 onEdit = vm::edit,
-                onSave = { scope.launch { if (vm.save()) nav.popBackStack() } },
+                onSave = {
+                    scope.launch {
+                        val saved = vm.save()
+                        // Navigation must happen on the main thread, wherever the database call resumed.
+                        withContext(Dispatchers.Main) { if (saved) nav.popBackStack() }
+                    }
+                },
                 onBack = { nav.popBackStack() },
                 onDelete = {
                     nav.previousBackStackEntry?.savedStateHandle?.set(DELETED, id)

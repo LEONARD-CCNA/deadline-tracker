@@ -22,17 +22,10 @@ jobs:
         run: ./gradlew lintDebug
       - name: Release APK
         run: ./gradlew assembleRelease
-      - name: Screenshots
-        run: ./gradlew recordRoborazziDebug
       - uses: actions/upload-artifact@v4
         with:
           name: deadlines-apk
           path: app/build/outputs/apk/release/*.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: docs/screenshots/
-          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

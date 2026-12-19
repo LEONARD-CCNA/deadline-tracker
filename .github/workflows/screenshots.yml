@@ -16,6 +16,8 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew recordRoborazziDebug --tests '*ScreenshotTest*'
+      # Room writes its schema while generating code; a cached build would skip that, so run it for real.
+      - run: ./gradlew :app:kspDebugKotlin --rerun
       - name: Commit the screenshots if they changed
         run: |
           git add docs/screenshots app/schemas

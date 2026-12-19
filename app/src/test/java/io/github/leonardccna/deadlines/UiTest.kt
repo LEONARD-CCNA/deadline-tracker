@@ -1,0 +1,99 @@
+package io.github.leonardccna.deadlines
+
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.leonardccna.deadlines.data.AppDatabase
+import io.github.leonardccna.deadlines.ui.DeadlinesTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The whole app, driven like a student would, on an in-memory database at a fixed time. */
+@RunWith(AndroidJUnit4::class)
+class UiTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private lateinit var db: AppDatabase
+
+    @Before
+    fun setUp() {
+        db = AppDatabase.inMemory(ApplicationProvider.getApplicationContext())
+        runBlocking {
+            SAMPLE_UNITS.forEach { db.units().insert(it) }
+            SAMPLE_DEADLINES.forEach { db.deadlines().insert(it) }
+        }
+        val container = AppContainer(db, CLOCK, ZONE, FakeReminders())
+        compose.setContent { DeadlinesTheme { DeadlinesNav(container) } }
+        waitFor("Socket chat lab")
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    private fun waitFor(text: String, substring: Boolean = false) {
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun scrollTo(text: String) {
+        compose.onNodeWithTag("list").performScrollToNode(hasText(text))
+    }
+
+    @Test
+    fun theHomeScreenShowsWhatIsDueFirstAndWarnsOfABusyStretch() {
+        compose.onNodeWithText("Overdue (1)").assertExists()
+        compose.onNodeWithText("Busy stretch: 3 deadlines from Mon 21 Dec to Wed 23 Dec. Start early.").assertExists()
+        scrollTo("Final exam")
+        compose.onNodeWithText("Later (2)").assertExists()
+    }
+
+    @Test
+    fun tickingADeadlineMovesItToDone() {
+        compose.onNodeWithTag("done-2").performClick()
+        scrollTo("Done (2)")
+        waitFor("Done (2)")
+    }
+
+    @Test
+    fun aNewDeadlineNeedsANameAndADay() {
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithTag("save").performClick()
+        waitFor("Give it a name, like \"CAT 2\" or \"Lab report\".")
+        compose.onNodeWithText("Pick the day it's due.").assertExists()
+    }
+
+    @Test
+    fun editingADeadlineSavesTheChange() {
+        compose.onNodeWithTag("deadline-3").performClick()
+        compose.onNodeWithText("Edit deadline").assertExists()
+        compose.onNodeWithTag("title").performTextReplacement("CAT 2 (room 4)")
+        compose.onNodeWithTag("save").performClick()
+        waitFor("CAT 2 (room 4)")
+    }
+
+    @Test
+    fun deletingOffersUndo() {
+        scrollTo("Group presentation")
+        compose.onNodeWithTag("deadline-6").performClick()
+        compose.onNodeWithTag("delete").performClick()
+        waitFor("Deleted \"Group presentation\"")
+        compose.onNodeWithText("Undo").performClick()
+        scrollTo("Group presentation")
+        waitFor("Group presentation")
+    }
+}

@@ -54,10 +54,6 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-roborazzi {
-    outputDir.set(rootProject.file("docs/screenshots"))
-}
-
 dependencies {
     val composeBom = platform(libs.compose.bom)
     implementation(composeBom)

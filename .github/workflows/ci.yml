@@ -17,7 +17,8 @@ jobs:
       - name: Build
         run: ./gradlew --stacktrace assembleDebug
       - name: Test
-        run: ./gradlew --stacktrace testDebugUnitTest
+        # --rerun: always run the tests, rather than reuse results from the build cache.
+        run: ./gradlew --stacktrace testDebugUnitTest --rerun
       - name: Lint
         run: ./gradlew lintDebug
       - name: Release APK

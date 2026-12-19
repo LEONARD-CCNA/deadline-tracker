@@ -72,8 +72,8 @@ The toolchain is current as of December 2026: AGP 9.5 with built-in Kotlin, Comp
 - **Screenshots** (4): Roborazzi renders the screens above. `./gradlew recordRoborazziDebug` writes them to
   `docs/screenshots`.
 
-CI builds the app, runs the tests and Android lint, and builds the release APK with R8 on every push. Tagging a
-version publishes the APK as a GitHub release.
+CI builds the app, runs the tests and Android lint, and builds the release APK with R8 on every push. Publishing a
+release on GitHub runs the tests again and attaches the APK to it.
 
 ## Run it
 

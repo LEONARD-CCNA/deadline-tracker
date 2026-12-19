@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind Compose: matches the app's background so there's no flash on start. -->
+    <style name="Theme.Deadlines" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+    </style>
+    <color name="paper">#F6F7FA</color>
+    <color name="launcher_background">#2E3A8C</color>
+</resources>

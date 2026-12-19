@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A calendar page with a tick, centred in the adaptive icon's safe zone. -->
+    <group android:translateX="30" android:translateY="30">
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M38,8h-2V4h-4v4H16V4h-4v4h-2c-2.2,0 -4,1.8 -4,4v28c0,2.2 1.8,4 4,4h28c2.2,0 4,-1.8 4,-4V12C42,9.8 40.2,8 38,8zM38,40H10V18h28V40z" />
+        <path android:fillColor="#FFF2A06E"
+            android:pathData="M21.2,36.2l-6.6,-6.6 2.8,-2.8 3.8,3.8 9.4,-9.4 2.8,2.8z" />
+    </group>
+</vector>

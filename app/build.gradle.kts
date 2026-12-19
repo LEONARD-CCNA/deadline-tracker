@@ -7,7 +7,12 @@ plugins {
 
 android {
     namespace = "io.github.leonardccna.deadlines"
-    compileSdk = 37
+    // Compose 1.13 needs the 37.1 SDK.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.leonardccna.deadlines"

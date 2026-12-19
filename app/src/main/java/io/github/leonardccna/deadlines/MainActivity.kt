@@ -73,15 +73,17 @@ fun DeadlinesNav(container: AppContainer) {
             }
 
             // The edit screen asks for a delete by handing back the id; deleting here lets the snackbar offer Undo.
-            val deleted by entry.savedStateHandle.getStateFlow(DELETED, 0L).collectAsStateWithLifecycle()
-            LaunchedEffect(deleted) {
-                if (deleted == 0L) return@LaunchedEffect
-                entry.savedStateHandle[DELETED] = 0L
-                val removed = vm.delete(deleted) ?: return@LaunchedEffect
-                // Room may resume this on its own thread; the snackbar belongs on the main one.
-                withContext(Dispatchers.Main) {
-                    val result = snackbar.showSnackbar("Deleted \"${removed.title}\"", actionLabel = "Undo", duration = SnackbarDuration.Long)
-                    if (result == SnackbarResult.ActionPerformed) vm.restore(removed)
+            // Collected as a stream of one-off events: keying an effect on the id would cancel it when it's reset.
+            LaunchedEffect(entry) {
+                entry.savedStateHandle.getStateFlow(DELETED, 0L).collect { id ->
+                    if (id == 0L) return@collect
+                    entry.savedStateHandle[DELETED] = 0L
+                    val removed = vm.delete(id) ?: return@collect
+                    // Room may resume on its own thread; the snackbar belongs on the main one.
+                    launch(Dispatchers.Main) {
+                        val result = snackbar.showSnackbar("Deleted \"${removed.title}\"", actionLabel = "Undo", duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) vm.restore(removed)
+                    }
                 }
             }
 

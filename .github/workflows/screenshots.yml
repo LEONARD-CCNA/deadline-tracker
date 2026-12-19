@@ -1,5 +1,6 @@
 name: screenshots
-# Renders the screens with Roborazzi and commits them to docs/screenshots, for the README.
+# Renders the screens with Roborazzi and commits them to docs/screenshots, for the README, along with the Room
+# schema that the build exports, so future migrations can be checked against it.
 on:
   workflow_dispatch:
 permissions:
@@ -17,7 +18,7 @@ jobs:
       - run: ./gradlew recordRoborazziDebug --tests '*ScreenshotTest*'
       - name: Commit the screenshots if they changed
         run: |
-          git add docs/screenshots
+          git add docs/screenshots app/schemas
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "Update screenshots"

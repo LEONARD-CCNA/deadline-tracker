@@ -1,6 +1,9 @@
 package io.github.leonardccna.deadlines
 
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -45,8 +48,13 @@ class UiTest {
     }
 
     private fun waitFor(text: String, substring: Boolean = false) {
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: ComposeTimeoutException) {
+            // Say what was on screen instead, so a failure in CI can be read from the log.
+            throw AssertionError("\"$text\" never appeared. On screen:\n" + compose.onRoot().printToString(), e)
         }
     }
 

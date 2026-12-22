@@ -15,6 +15,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
 import io.github.leonardccna.deadlines.data.AppDatabase
+import io.github.leonardccna.deadlines.reminders.MarkDoneReceiver
 import io.github.leonardccna.deadlines.reminders.ReminderWorker
 import io.github.leonardccna.deadlines.reminders.WorkReminderScheduler
 import kotlinx.coroutines.runBlocking
@@ -92,11 +93,32 @@ class RemindersTest {
     @Test
     fun theReminderSaysWhatIsDueAndWhen() {
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        val id = runBlocking { (context as DeadlinesApp).container.repository.save(deadline(title = "CAT 2", due = later(days = 2))) }
+        val id = runBlocking { (context as DeadlinesApp).container.repository.save(deadline(title = "CAT 2", due = later(hours = 3))) }
         assertEquals(ListenableWorker.Result.success(), runWorker(id, Duration.ofHours(3)))
         val shown = notifications().single()
         assertEquals("CAT 2", shadowOf(shown).contentTitle.toString())
-        assertEquals("CAT, due in 3 hours", shadowOf(shown).contentText.toString())
+        assertEquals("CAT, due today, 15:00 (in 3 h)", shadowOf(shown).contentText.toString())
+    }
+
+    @Test
+    fun aReminderDeliveredLateDoesntPretendThereIsTimeLeft() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val id = runBlocking { (context as DeadlinesApp).container.repository.save(deadline(title = "CAT 2", due = later(hours = -2))) }
+        runWorker(id, Duration.ofHours(3))
+        assertEquals("CAT, was due today, 10:00 (2 h late)", shadowOf(notifications().single()).contentText.toString())
+    }
+
+    @Test
+    fun markDoneFinishesTheDeadlineAndClearsTheNotification() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val repository = (context as DeadlinesApp).container.repository
+        val id = runBlocking { repository.save(deadline(title = "CAT 2", due = later(hours = 3))) }
+        runWorker(id, Duration.ofHours(3))
+        assertEquals("Mark done", notifications().single().actions.single().title.toString())
+        runBlocking { MarkDoneReceiver.markDone(context, id) }
+        assertTrue(runBlocking { repository.get(id) }!!.done)
+        assertTrue(notifications().isEmpty())
+        runBlocking { MarkDoneReceiver.markDone(context, 12345) } // deleted meanwhile: nothing to do, no crash
     }
 
     @Test

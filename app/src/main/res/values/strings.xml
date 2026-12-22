@@ -3,4 +3,5 @@
     <string name="app_name">Deadlines</string>
     <string name="channel_name">Deadline reminders</string>
     <string name="channel_description">A reminder a day before and three hours before each deadline.</string>
+    <string name="mark_done">Mark done</string>
 </resources>

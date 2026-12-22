@@ -26,7 +26,8 @@ questions at a glance: what's next, what's late, and which week is going to be h
 - **Shows the next two weeks** as a bar per day, and calls out a busy stretch when three or more deadlines fall
   within three days, so you can start early.
 - **Reminds you** a day before and three hours before each deadline. Finishing, moving or deleting a deadline
-  updates its reminders, and a reminder checks the deadline is still open before it fires.
+  updates its reminders, and a reminder checks the deadline is still open before it fires. Each one has a
+  "Mark done" button, and says how long is really left even if Android delivers it late.
 - **Colours each unit** and keeps the unit code next to the colour, so nothing depends on colour alone.
 - **Undoes deletes** from a snackbar, and works in light and dark themes.
 
@@ -58,14 +59,14 @@ The toolchain is current as of December 2026: AGP 9.5 with built-in Kotlin, Comp
 
 ## Tests
 
-`./gradlew testDebugUnitTest` runs 45 tests on the JVM, with Robolectric for the Android parts:
+`./gradlew testDebugUnitTest` runs 48 tests on the JVM, with Robolectric for the Android parts:
 
-- **The rules** (21 tests): every group boundary, "today" in Nairobi time rather than UTC, countdown wording, due
+- **The rules** (22 tests): every group boundary, "today" in Nairobi time rather than UTC, countdown wording, due
   labels, the two-week workload, busy stretches (and merging overlapping ones), reminder times and wording, form
   validation, and the home screen built from a sample week.
 - **The data** (9): saving schedules reminders, finishing cancels them, unticking brings them back, delete and
   undo keep the id, unit codes are tidied and unique, and the ViewModels follow the database.
-- **Reminders** (6): WorkManager gets two jobs with the right delays, rescheduling replaces them, cancelling clears
+- **Reminders** (8): WorkManager gets two jobs with the right delays, rescheduling replaces them, cancelling clears
   them, and a reminder shows the right text, or nothing at all for finished work or without permission.
 - **The screens** (5): the whole app driven like a student would: the home screen, ticking a deadline done, a new
   deadline missing its name and day, editing and saving, and deleting with Undo.

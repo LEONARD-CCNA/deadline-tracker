@@ -138,10 +138,12 @@ val REMINDER_OFFSETS: List<Duration> = listOf(Duration.ofDays(1), Duration.ofHou
 fun reminderTimes(due: Instant, now: Instant, offsets: List<Duration> = REMINDER_OFFSETS): List<Instant> =
     offsets.map { due.minus(it) }.filter { it.isAfter(now) }
 
-/** The words in a reminder, from how far ahead of the deadline it fires. */
-fun reminderText(offset: Duration): String = when {
-    offset >= Duration.ofDays(1) && offset.toHours() % 24 == 0L ->
-        if (offset.toDays() == 1L) "due tomorrow, at this time" else "due in ${offset.toDays()} days"
-    offset >= Duration.ofHours(1) -> "due in ${offset.toHours()} hours"
-    else -> "due in ${offset.toMinutes()} minutes"
+/**
+ * The words in a reminder, from the time it's actually shown. Android can deliver one late, after the phone was off
+ * or in battery saver, so "due in 3 hours" can't be assumed: by then it might be due in ten minutes, or overdue.
+ */
+fun reminderText(due: Instant, now: Instant, zone: ZoneId): String {
+    val label = dueLabel(due, now, zone)
+    val day = if (label.startsWith("To") || label.startsWith("Yes")) label.replaceFirstChar { it.lowercase() } else label
+    return if (due.isBefore(now)) "was due $day (${countdown(due, now)})" else "due $day (${countdown(due, now)})"
 }

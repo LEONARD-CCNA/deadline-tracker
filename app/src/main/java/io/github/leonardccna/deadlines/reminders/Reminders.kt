@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,6 +27,9 @@ import io.github.leonardccna.deadlines.model.Deadline
 import io.github.leonardccna.deadlines.model.REMINDER_OFFSETS
 import io.github.leonardccna.deadlines.model.reminderText
 import io.github.leonardccna.deadlines.model.reminderTimes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Duration
 
@@ -71,12 +75,36 @@ class WorkReminderScheduler(
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val id = inputData.getLong(WorkReminderScheduler.KEY_ID, -1)
-        val repository = (applicationContext as DeadlinesApp).container.repository
-        val deadline = repository.get(id) ?: return Result.success()
+        val container = (applicationContext as DeadlinesApp).container
+        val deadline = container.repository.get(id) ?: return Result.success()
         if (deadline.done) return Result.success()
-        val offset = Duration.ofMinutes(inputData.getLong(WorkReminderScheduler.KEY_OFFSET_MINUTES, 0))
-        Notifications.show(applicationContext, deadline, "${deadline.kind.label}, ${reminderText(offset)}")
+        val text = reminderText(deadline.due, container.clock.instant(), container.zone)
+        Notifications.show(applicationContext, deadline, "${deadline.kind.label}, $text")
         return Result.success()
+    }
+}
+
+/** The "Mark done" button on a reminder: finishes the deadline without opening the app. */
+class MarkDoneReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getLongExtra(WorkReminderScheduler.KEY_ID, -1)
+        val pending: PendingResult? = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                markDone(context.applicationContext, id)
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
+
+    companion object {
+        /** Goes through the repository, so the deadline's other reminder is cancelled too. */
+        suspend fun markDone(context: Context, id: Long) {
+            val repository = (context as DeadlinesApp).container.repository
+            repository.get(id)?.let { if (!it.done) repository.setDone(it, true) }
+            NotificationManagerCompat.from(context).cancel(id.toInt())
+        }
     }
 }
 
@@ -106,11 +134,18 @@ object Notifications {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val done = PendingIntent.getBroadcast(
+            context,
+            deadline.id.toInt(),
+            Intent(context, MarkDoneReceiver::class.java).putExtra(WorkReminderScheduler.KEY_ID, deadline.id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(deadline.title)
             .setContentText(text)
             .setContentIntent(open)
+            .addAction(0, context.getString(R.string.mark_done), done)
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(deadline.id.toInt(), notification)

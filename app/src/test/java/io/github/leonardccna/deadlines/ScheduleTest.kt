@@ -106,10 +106,16 @@ class ScheduleTest {
     }
 
     @Test
-    fun `reminder wording follows the offset`() {
-        assertEquals("due tomorrow, at this time", reminderText(Duration.ofDays(1)))
-        assertEquals("due in 3 hours", reminderText(Duration.ofHours(3)))
-        assertEquals("due in 2 days", reminderText(Duration.ofDays(2)))
-        assertEquals("due in 30 minutes", reminderText(Duration.ofMinutes(30)))
+    fun `reminder wording follows the time it is shown`() {
+        assertEquals("due tomorrow, 12:00 (in 1 day)", reminderText(later(days = 1), NOW, ZONE))
+        assertEquals("due today, 15:00 (in 3 h)", reminderText(later(hours = 3), NOW, ZONE))
+        assertEquals("due Mon 21 Dec, 12:00 (in 2 days)", reminderText(later(days = 2), NOW, ZONE))
+    }
+
+    @Test
+    fun `a reminder shown late says so`() {
+        assertEquals("due today, 12:10 (in 10 min)", reminderText(later(minutes = 10), NOW, ZONE))
+        assertEquals("was due today, 10:00 (2 h late)", reminderText(later(hours = -2), NOW, ZONE))
+        assertEquals("was due yesterday, 12:00 (1 day late)", reminderText(later(days = -1), NOW, ZONE))
     }
 }
